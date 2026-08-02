@@ -1,0 +1,1406 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Document Review &amp; Annotation Management System — Case Study</title>
+<style>
+  :root{
+    color-scheme: light;
+    --bg:#f6f6f4;
+    --surface-1:#ffffff;
+    --surface-2:#fbfbfa;
+    --surface-3:#f0efec;
+    --line:#e3e2dd;
+    --line-strong:#cfcec8;
+    --text-primary:#0b0b0b;
+    --text-secondary:#52514e;
+    --text-muted:#83817a;
+    --series-1:#2a78d6;
+    --series-2:#eb6834;
+    --series-3:#1baf7a;
+    --series-4:#eda100;
+    --series-7:#4a3aa7;
+    --good:#0ca30c;
+    --warning:#fab219;
+    --serious:#ec835a;
+    --critical:#d03b3b;
+    --accent-soft:#e8f1fd;
+    --radius:12px;
+    --shadow-sm:0 1px 2px rgba(11,11,11,.05);
+    --shadow-md:0 4px 16px rgba(11,11,11,.07);
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+    --sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  }
+
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth;scroll-padding-top:78px}
+  body{
+    margin:0;background:var(--bg);color:var(--text-primary);
+    font-family:var(--sans);font-size:16px;line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,h4{line-height:1.25;margin:0;letter-spacing:-.02em}
+  p{margin:0}
+  a{color:var(--series-1);text-decoration:none}
+  a:hover{text-decoration:underline}
+  code{font-family:var(--mono);font-size:.86em}
+
+  .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+  section{padding:76px 0;border-top:1px solid var(--line)}
+  section:first-of-type{border-top:0}
+
+  /* ---------- nav ---------- */
+  .nav{
+    position:sticky;top:0;z-index:50;background:rgba(255,255,255,.88);
+    backdrop-filter:saturate(180%) blur(12px);border-bottom:1px solid var(--line);
+  }
+  .nav-inner{display:flex;align-items:center;gap:28px;height:60px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:650;font-size:15px;letter-spacing:-.01em}
+  .brand-mark{
+    width:26px;height:26px;border-radius:7px;background:var(--series-1);
+    display:grid;place-items:center;color:#fff;font-size:13px;font-weight:700;flex:none;
+  }
+  .nav-links{display:flex;gap:22px;margin-left:auto;flex-wrap:wrap}
+  .nav-links a{color:var(--text-secondary);font-size:13.5px;font-weight:500}
+  .nav-links a:hover{color:var(--text-primary);text-decoration:none}
+  @media(max-width:860px){.nav-links{display:none}}
+
+  /* ---------- hero ---------- */
+  .hero{padding:84px 0 64px}
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;
+    letter-spacing:.06em;text-transform:uppercase;color:var(--series-1);
+    background:var(--accent-soft);padding:6px 12px;border-radius:999px;margin-bottom:22px;
+  }
+  .hero h1{font-size:clamp(32px,4.6vw,50px);font-weight:700;max-width:21ch}
+  .hero .lede{margin-top:20px;font-size:19px;color:var(--text-secondary);max-width:62ch}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:28px}
+  .chip{
+    font-size:12.5px;font-weight:550;color:var(--text-secondary);background:var(--surface-1);
+    border:1px solid var(--line);padding:5px 11px;border-radius:999px;
+  }
+  .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+  .btn{
+    display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;
+    padding:11px 18px;border-radius:9px;border:1px solid var(--line-strong);
+    background:var(--surface-1);color:var(--text-primary);box-shadow:var(--shadow-sm);
+  }
+  .btn:hover{text-decoration:none;border-color:var(--text-muted)}
+  .btn-primary{background:var(--series-1);border-color:var(--series-1);color:#fff}
+  .btn-primary:hover{background:#256abf;border-color:#256abf}
+
+  /* ---------- stat strip ---------- */
+  .stat-strip{
+    display:grid;grid-template-columns:repeat(6,1fr);gap:1px;background:var(--line);
+    border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;margin-top:52px;
+  }
+  .stat{background:var(--surface-1);padding:20px 18px}
+  .stat .n{font-size:27px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  .stat .l{font-size:12.5px;color:var(--text-muted);margin-top:3px}
+  @media(max-width:880px){.stat-strip{grid-template-columns:repeat(3,1fr)}}
+  @media(max-width:520px){.stat-strip{grid-template-columns:repeat(2,1fr)}}
+
+  /* ---------- section heads ---------- */
+  .sec-head{max-width:66ch;margin-bottom:38px}
+  .sec-tag{
+    font-size:12px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--text-muted);margin-bottom:12px;
+  }
+  .sec-head h2{font-size:clamp(25px,3.4vw,33px);font-weight:670}
+  .sec-head p{margin-top:14px;color:var(--text-secondary);font-size:16.5px}
+
+  /* ---------- generic cards ---------- */
+  .grid{display:grid;gap:16px}
+  .g2{grid-template-columns:repeat(2,1fr)}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g4{grid-template-columns:repeat(4,1fr)}
+  @media(max-width:900px){.g3,.g4{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:640px){.g2,.g3,.g4{grid-template-columns:1fr}}
+
+  .card{
+    background:var(--surface-1);border:1px solid var(--line);border-radius:var(--radius);
+    padding:22px;box-shadow:var(--shadow-sm);
+  }
+  .card h3{font-size:15.5px;font-weight:640;margin-bottom:8px}
+  .card p{font-size:14px;color:var(--text-secondary)}
+  .card .idx{
+    font-family:var(--mono);font-size:11px;color:var(--text-muted);
+    display:block;margin-bottom:10px;letter-spacing:.04em;
+  }
+
+  .panel{
+    background:var(--surface-1);border:1px solid var(--line);
+    border-radius:var(--radius);box-shadow:var(--shadow-md);overflow:hidden;
+  }
+  .panel-head{
+    display:flex;align-items:center;gap:10px;padding:13px 18px;
+    border-bottom:1px solid var(--line);background:var(--surface-2);
+  }
+  .dots{display:flex;gap:6px}
+  .dots i{width:10px;height:10px;border-radius:50%;background:var(--line-strong);display:block}
+  .panel-title{font-size:12.5px;color:var(--text-muted);font-family:var(--mono)}
+
+  /* ---------- problem / solution ---------- */
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:760px){.split{grid-template-columns:1fr}}
+  .lst{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:11px}
+  .lst li{display:flex;gap:11px;font-size:14.5px;color:var(--text-secondary)}
+  .lst li::before{
+    content:"";flex:none;width:6px;height:6px;border-radius:2px;margin-top:9px;
+    background:var(--line-strong);
+  }
+  .lst.ok li::before{background:var(--good)}
+  .lst.bad li::before{background:var(--critical)}
+
+  /* ---------- diagrams ---------- */
+  .diagram{
+    background:var(--surface-1);border:1px solid var(--line);border-radius:var(--radius);
+    padding:26px;overflow-x:auto;box-shadow:var(--shadow-sm);
+  }
+  .diagram svg{display:block;min-width:720px;margin:0 auto}
+  .cap{font-size:13px;color:var(--text-muted);margin-top:14px;text-align:center}
+
+  /* ---------- workflow ---------- */
+  .flow{display:flex;align-items:stretch;gap:10px;flex-wrap:wrap}
+  .flow-step{
+    flex:1 1 128px;background:var(--surface-1);border:1px solid var(--line);
+    border-radius:10px;padding:14px 13px;position:relative;box-shadow:var(--shadow-sm);
+  }
+  .flow-step .s-n{font-family:var(--mono);font-size:10.5px;color:var(--text-muted)}
+  .flow-step .s-t{font-size:13.5px;font-weight:640;margin-top:5px}
+  .flow-step .s-d{font-size:12px;color:var(--text-muted);margin-top:5px}
+  .flow-step[data-tone="good"]{border-color:#b6e3b6}
+  .flow-step[data-tone="warn"]{border-color:#f6dfa8}
+  .flow-step[data-tone="bad"]{border-color:#f0bcbc}
+  .branch{
+    margin-top:16px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;
+  }
+  @media(max-width:700px){.branch{grid-template-columns:1fr}}
+  .branch .card{padding:16px}
+  .branch h4{font-size:13.5px;display:flex;align-items:center;gap:8px}
+  .badge-dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+
+  /* ---------- mock UI ---------- */
+  .mock{
+    background:var(--surface-2);border:1px solid var(--line);border-radius:14px;
+    overflow:hidden;box-shadow:var(--shadow-md);
+  }
+  .mock-bar{
+    display:flex;align-items:center;gap:12px;padding:10px 14px;
+    background:var(--surface-1);border-bottom:1px solid var(--line);
+  }
+  .url{
+    flex:1;font-family:var(--mono);font-size:11.5px;color:var(--text-muted);
+    background:var(--surface-3);border-radius:6px;padding:5px 10px;
+  }
+  .mock-body{display:grid;grid-template-columns:186px 1fr;min-height:430px}
+  @media(max-width:760px){.mock-body{grid-template-columns:1fr}.side{display:none}}
+  .side{background:var(--surface-1);border-right:1px solid var(--line);padding:16px 12px}
+  .side-brand{display:flex;align-items:center;gap:8px;padding:0 6px 14px;border-bottom:1px solid var(--line);margin-bottom:12px}
+  .side-brand span{font-size:13px;font-weight:650}
+  .side-item{
+    display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:7px;
+    font-size:13px;color:var(--text-secondary);
+  }
+  .side-item.on{background:var(--accent-soft);color:var(--series-1);font-weight:600}
+  .side-item i{width:15px;height:15px;border-radius:4px;background:var(--line-strong);display:block;flex:none}
+  .side-item.on i{background:var(--series-1)}
+  .side-label{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);padding:14px 10px 6px}
+  .main{padding:20px;background:var(--surface-2)}
+  .main-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+  .main-head h4{font-size:17px;font-weight:660}
+  .main-head p{font-size:12.5px;color:var(--text-muted);margin-top:3px}
+
+  .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:16px}
+  @media(max-width:900px){.kpis{grid-template-columns:repeat(3,1fr)}}
+  @media(max-width:560px){.kpis{grid-template-columns:repeat(2,1fr)}}
+  .kpi{background:var(--surface-1);border:1px solid var(--line);border-radius:10px;padding:13px}
+  .kpi .k-l{font-size:11.5px;color:var(--text-muted)}
+  .kpi .k-v{font-size:22px;font-weight:700;letter-spacing:-.02em;margin-top:4px;font-variant-numeric:tabular-nums}
+  .kpi .k-d{font-size:11.5px;margin-top:3px;display:flex;align-items:center;gap:5px}
+  .up{color:var(--good)} .down{color:var(--critical)}
+
+  .charts{display:grid;grid-template-columns:1.15fr 1fr;gap:12px}
+  @media(max-width:820px){.charts{grid-template-columns:1fr}}
+  .chart-card{background:var(--surface-1);border:1px solid var(--line);border-radius:10px;padding:15px}
+  .chart-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px}
+  .chart-head h5{font-size:13.5px;font-weight:640;margin:0}
+  .chart-head .sub{font-size:11.5px;color:var(--text-muted);margin-top:2px}
+  .tbtn{
+    font-size:11px;font-weight:600;color:var(--text-secondary);background:var(--surface-2);
+    border:1px solid var(--line);border-radius:6px;padding:4px 9px;cursor:pointer;font-family:var(--sans);
+  }
+  .tbtn:hover{border-color:var(--text-muted);color:var(--text-primary)}
+  .tbl{width:100%;border-collapse:collapse;font-size:12px;margin-top:4px}
+  .tbl th,.tbl td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line)}
+  .tbl th{color:var(--text-muted);font-weight:600}
+  .tbl td:last-child,.tbl th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+  .hidden{display:none}
+
+  .tip{
+    position:fixed;pointer-events:none;z-index:99;background:#111110;color:#fff;
+    font-size:11.5px;padding:6px 9px;border-radius:6px;opacity:0;transition:opacity .12s;
+    box-shadow:0 4px 14px rgba(0,0,0,.22);white-space:nowrap;
+  }
+  .tip.on{opacity:1}
+  .tip b{font-variant-numeric:tabular-nums}
+
+  /* ---------- annotation workspace mock ---------- */
+  .ann-grid{display:grid;grid-template-columns:1fr 208px;gap:12px}
+  @media(max-width:820px){.ann-grid{grid-template-columns:1fr}}
+  .doc{
+    background:var(--surface-1);border:1px solid var(--line);border-radius:10px;
+    padding:20px 22px;font-size:14px;line-height:2;color:var(--text-primary);
+  }
+  .doc .pg{font-family:var(--mono);font-size:11px;color:var(--text-muted);margin-bottom:12px}
+  mark{
+    padding:2px 4px;border-radius:4px;background:transparent;color:inherit;
+    box-shadow:inset 0 -.62em 0 var(--hl);position:relative;cursor:pointer;
+  }
+  mark::after{
+    content:attr(data-l);font-size:9px;font-weight:700;letter-spacing:.04em;
+    vertical-align:super;margin-left:3px;color:var(--text-muted);
+  }
+  .lbl-panel{background:var(--surface-1);border:1px solid var(--line);border-radius:10px;padding:14px}
+  .lbl-panel h6{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--text-muted);margin:0 0 10px}
+  .lbl{
+    display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:7px;
+    font-size:12.5px;border:1px solid var(--line);margin-bottom:7px;background:var(--surface-2);
+  }
+  .lbl .sw{width:10px;height:10px;border-radius:3px;flex:none}
+  .lbl .kbd{
+    margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--text-muted);
+    border:1px solid var(--line);border-radius:4px;padding:1px 5px;background:var(--surface-1);
+  }
+  .conf{margin-top:14px}
+  .conf-bar{height:6px;border-radius:3px;background:var(--surface-3);overflow:hidden;margin-top:7px}
+  .conf-fill{height:100%;background:var(--series-1);border-radius:3px}
+
+  /* ---------- queue table ---------- */
+  .qtable{width:100%;border-collapse:collapse;font-size:12.5px;background:var(--surface-1)}
+  .qtable th{
+    text-align:left;font-size:11px;letter-spacing:.05em;text-transform:uppercase;
+    color:var(--text-muted);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--line);
+    background:var(--surface-2);
+  }
+  .qtable td{padding:11px 12px;border-bottom:1px solid var(--line);color:var(--text-secondary)}
+  .qtable td:first-child{color:var(--text-primary);font-weight:550}
+  .pill{
+    display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;
+    padding:3px 9px;border-radius:999px;border:1px solid;
+  }
+  .p-good{color:#0a7a0a;border-color:#b6e3b6;background:#eef8ee}
+  .p-warn{color:#8a5f00;border-color:#f6dfa8;background:#fdf6e6}
+  .p-bad{color:#a52a2a;border-color:#f0bcbc;background:#fdefef}
+  .p-info{color:#1c5cab;border-color:#bcd6f5;background:#eef4fd}
+  .p-mute{color:var(--text-secondary);border-color:var(--line);background:var(--surface-2)}
+
+  /* ---------- role matrix ---------- */
+  .matrix-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface-1)}
+  .matrix{width:100%;border-collapse:collapse;font-size:13px;min-width:720px}
+  .matrix th,.matrix td{padding:11px 14px;border-bottom:1px solid var(--line);text-align:left}
+  .matrix thead th{
+    background:var(--surface-2);font-size:11px;letter-spacing:.05em;text-transform:uppercase;
+    color:var(--text-muted);font-weight:650;
+  }
+  .matrix tbody th{font-weight:600;color:var(--text-primary);white-space:nowrap}
+  .matrix td{text-align:center;color:var(--text-secondary)}
+  .yes{color:var(--good);font-weight:700}
+  .no{color:var(--line-strong)}
+  .part{color:var(--warning);font-weight:700}
+
+  /* ---------- code ---------- */
+  .code{
+    background:#101211;border-radius:10px;padding:18px 20px;overflow-x:auto;
+    font-family:var(--mono);font-size:12.5px;line-height:1.7;color:#dcdcd4;
+    white-space:pre;tab-size:2;
+  }
+  .code .c-key{color:#8ab4f8}
+  .code .c-str{color:#9ad39a}
+  .code .c-num{color:#f0b37e}
+  .code .c-cm{color:#7a7a72}
+  .code .c-mth{color:#f5d67b;font-weight:600}
+  .code-head{
+    display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11.5px;
+    color:var(--text-muted);margin-bottom:8px;
+  }
+
+  /* ---------- footer ---------- */
+  footer{padding:56px 0 72px;border-top:1px solid var(--line);background:var(--surface-1)}
+  .foot{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;align-items:flex-start}
+  .foot-note{font-size:13px;color:var(--text-muted);max-width:52ch}
+  .stack-list{display:grid;grid-template-columns:repeat(2,auto);gap:6px 34px;font-size:13px;color:var(--text-secondary)}
+  .stack-list b{color:var(--text-primary);font-weight:600}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap nav-inner">
+    <div class="brand"><span class="brand-mark">R</span> ReviewOps</div>
+    <div class="nav-links">
+      <a href="#overview">Overview</a>
+      <a href="#architecture">Architecture</a>
+      <a href="#workflow">Workflow</a>
+      <a href="#product">Product</a>
+      <a href="#data">Data model</a>
+      <a href="#access">Access control</a>
+      <a href="#engineering">Engineering</a>
+      <a href="#api">API</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ============================ HERO ============================ -->
+<header class="wrap hero">
+  <div class="eyebrow">Backend Engineering · Case Study</div>
+  <h1>AI Document Review &amp; Annotation Management System</h1>
+  <p class="lede">
+    A production-shaped Spring Boot platform for AI data-labeling teams: upload documents,
+    route them through annotation and two levels of quality review, score annotator accuracy
+    against a per-project threshold, and export the approved result as an ML training dataset —
+    with a complete audit trail behind every state change.
+  </p>
+
+  <div class="chips">
+    <span class="chip">Java 21</span>
+    <span class="chip">Spring Boot 3.3</span>
+    <span class="chip">Spring Security + JWT</span>
+    <span class="chip">Spring Data JPA</span>
+    <span class="chip">MySQL 8</span>
+    <span class="chip">Apache POI · OpenCSV</span>
+    <span class="chip">OpenAPI / Swagger</span>
+    <span class="chip">JUnit 5 · Mockito</span>
+    <span class="chip">Docker Compose</span>
+  </div>
+
+  <div class="cta">
+    <a class="btn btn-primary" href="#product">See the product surfaces</a>
+    <a class="btn" href="#architecture">Read the architecture</a>
+    <a class="btn" href="#api">Browse the API</a>
+  </div>
+
+  <div class="stat-strip">
+    <div class="stat"><div class="n">17</div><div class="l">Functional modules</div></div>
+    <div class="stat"><div class="n">186</div><div class="l">Java source files</div></div>
+    <div class="stat"><div class="n">79</div><div class="l">REST endpoints</div></div>
+    <div class="stat"><div class="n">17</div><div class="l">Database tables</div></div>
+    <div class="stat"><div class="n">9</div><div class="l">Annotation types</div></div>
+    <div class="stat"><div class="n">5</div><div class="l">User roles</div></div>
+  </div>
+</header>
+
+<!-- ============================ OVERVIEW ============================ -->
+<section id="overview">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-tag">The brief</div>
+      <h2>Labeling quality is a process problem, not a tooling problem</h2>
+      <p>
+        Teams producing training data rarely fail because annotators can't draw a box. They fail
+        because nobody can answer <em>who labeled this, who checked it, what was wrong, and is it
+        safe to ship</em>. This system makes those four questions answerable by construction.
+      </p>
+    </div>
+
+    <div class="split">
+      <div class="card">
+        <h3>What goes wrong without it</h3>
+        <ul class="lst bad">
+          <li>Annotations live in spreadsheets with no reviewer attribution</li>
+          <li>Rejected work is re-sent over chat and quietly lost</li>
+          <li>"Accuracy" is a vibe — no per-annotator, per-project measurement</li>
+          <li>The same scanned file is uploaded three times under three names</li>
+          <li>Nobody can reconstruct why a label changed six weeks ago</li>
+          <li>Exports mix approved and half-finished work</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>What the system guarantees</h3>
+        <ul class="lst ok">
+          <li>Every document carries an explicit workflow state, never an implied one</li>
+          <li>A rework decision auto-reopens a task for the original annotator</li>
+          <li>Five-metric QA scorecards graded against the project's own threshold</li>
+          <li>Content-hash duplicate detection at upload, scoped per project</li>
+          <li>Old value + new value + actor + IP recorded on every mutation</li>
+          <li>Only <code>APPROVED</code> work can be published, only published work exports</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="grid g4" style="margin-top:16px">
+      <div class="card">
+        <span class="idx">01</span>
+        <h3>Ingest</h3>
+        <p>Bulk multipart upload with extension, size and SHA-256 duplicate validation across six file families.</p>
+      </div>
+      <div class="card">
+        <span class="idx">02</span>
+        <h3>Annotate</h3>
+        <p>Nine annotation types, each with its own geometry validation, plus drafts and auto-save.</p>
+      </div>
+      <div class="card">
+        <span class="idx">03</span>
+        <h3>Review</h3>
+        <p>Peer review, then QA — with accept, reject and rework branches that move real state.</p>
+      </div>
+      <div class="card">
+        <span class="idx">04</span>
+        <h3>Export</h3>
+        <p>Approved annotations serialised to CSV, Excel or ML-shaped JSON on demand.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ ARCHITECTURE ============================ -->
+<section id="architecture">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-tag">System design</div>
+      <h2>A layered monolith, deliberately</h2>
+      <p>
+        Everything is one deployable with hard internal seams: controllers never touch
+        repositories, services are interface-first, and storage sits behind an abstraction so the
+        local-disk implementation can be swapped for S3 without any other file changing.
+      </p>
+    </div>
+
+    <div class="diagram">
+      <svg viewBox="0 0 900 520" role="img" aria-label="Layered architecture: clients, security filter chain, controllers, services, repositories, MySQL and file storage.">
+        <defs>
+          <marker id="ar" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+            <path d="M0,0 L8,4.5 L0,9 z" fill="#cfcec8"/>
+          </marker>
+          <style>
+            .lbl{font:600 12px sans-serif;fill:#0b0b0b}
+            .sub{font:10.5px ui-monospace,monospace;fill:#83817a}
+            .band{font:650 10px sans-serif;fill:#a3a19a;letter-spacing:.1em}
+            .ln{stroke:#cfcec8;stroke-width:1.4;fill:none;marker-end:url(#ar)}
+          </style>
+        </defs>
+
+        <!-- clients -->
+        <text class="band" x="24" y="20">CLIENTS</text>
+        <rect x="24" y="30" width="196" height="46" rx="9" fill="#fbfbfa" stroke="#e3e2dd"/>
+        <text class="lbl" x="40" y="51">Web / Mobile client</text>
+        <text class="sub" x="40" y="67">Bearer JWT</text>
+
+        <rect x="236" y="30" width="176" height="46" rx="9" fill="#fbfbfa" stroke="#e3e2dd"/>
+        <text class="lbl" x="252" y="51">Swagger UI</text>
+        <text class="sub" x="252" y="67">/swagger-ui.html</text>
+
+        <rect x="428" y="30" width="176" height="46" rx="9" fill="#fbfbfa" stroke="#e3e2dd"/>
+        <text class="lbl" x="444" y="51">Postman suite</text>
+        <text class="sub" x="444" y="67">79 requests</text>
+
+        <path class="ln" d="M122 80 L122 108"/>
+        <path class="ln" d="M324 80 L324 108"/>
+        <path class="ln" d="M516 80 L516 108"/>
+
+        <!-- security -->
+        <text class="band" x="24" y="128">SECURITY FILTER CHAIN</text>
+        <rect x="24" y="138" width="852" height="58" rx="9" fill="#eef4fd" stroke="#bcd6f5"/>
+        <text class="lbl" x="44" y="161">JwtAuthenticationFilter</text>
+        <text class="sub" x="44" y="179">validate · blacklist · principal</text>
+        <text class="lbl" x="364" y="161">Role &amp; permission gates</text>
+        <text class="sub" x="364" y="179">URL rules + @PreAuthorize</text>
+        <text class="lbl" x="654" y="161">Entry / denied handlers</text>
+        <text class="sub" x="654" y="179">JSON 401 · JSON 403</text>
+
+        <path class="ln" d="M450 200 L450 232"/>
+
+        <!-- controllers -->
+        <text class="band" x="24" y="252">WEB LAYER — 16 CONTROLLERS</text>
+        <rect x="24" y="262" width="852" height="60" rx="9" fill="#ffffff" stroke="#e3e2dd"/>
+        <text class="sub" x="44" y="288">Auth · Users · Projects · Batches · Documents · Labels · Annotations · Queue</text>
+        <text class="sub" x="44" y="308">Reviews · Comments · Notifications · Dashboards · Reports · Analytics · Audit · Search</text>
+
+        <path class="ln" d="M450 326 L450 358"/>
+
+        <!-- services -->
+        <text class="band" x="24" y="378">SERVICE LAYER — 18 INTERFACES + IMPLEMENTATIONS</text>
+        <rect x="24" y="388" width="272" height="58" rx="9" fill="#ffffff" stroke="#e3e2dd"/>
+        <text class="lbl" x="42" y="411">Workflow services</text>
+        <text class="sub" x="42" y="429">Annotation · Queue · Review</text>
+
+        <rect x="314" y="388" width="272" height="58" rx="9" fill="#ffffff" stroke="#e3e2dd"/>
+        <text class="lbl" x="332" y="411">Domain services</text>
+        <text class="sub" x="332" y="429">Auth · User · Project · Document</text>
+
+        <rect x="604" y="388" width="272" height="58" rx="9" fill="#ffffff" stroke="#e3e2dd"/>
+        <text class="lbl" x="622" y="411">Insight &amp; platform</text>
+        <text class="sub" x="622" y="429">Report · Export · Audit · Mail</text>
+
+        <path class="ln" d="M160 450 L160 472"/>
+        <path class="ln" d="M450 450 L450 472"/>
+        <path class="ln" d="M740 450 L740 472"/>
+
+        <!-- persistence -->
+        <rect x="24" y="478" width="272" height="40" rx="9" fill="#fbfbfa" stroke="#e3e2dd"/>
+        <text class="lbl" x="42" y="496">17 repositories</text>
+        <text class="sub" x="42" y="511">explicit left joins</text>
+
+        <rect x="314" y="478" width="272" height="40" rx="9" fill="#fbfbfa" stroke="#e3e2dd"/>
+        <text class="lbl" x="332" y="496">MySQL 8</text>
+        <text class="sub" x="332" y="511">17 tables · soft delete</text>
+
+        <rect x="604" y="478" width="272" height="40" rx="9" fill="#fbfbfa" stroke="#e3e2dd"/>
+        <text class="lbl" x="622" y="496">StorageService</text>
+        <text class="sub" x="622" y="511">local disk · S3 drop-in</text>
+      </svg>
+      <div class="cap">Request path top to bottom. Schedulers and the async mail executor enter at the service layer, bypassing the web tier entirely.</div>
+    </div>
+
+    <div class="grid g3" style="margin-top:16px">
+      <div class="card">
+        <h3>Stateless auth</h3>
+        <p>No server session. Access tokens live one hour, refresh tokens seven days; logout revokes
+        the presented token through an expiry-keyed blacklist that self-purges hourly.</p>
+      </div>
+      <div class="card">
+        <h3>Auditing for free</h3>
+        <p><code>BaseEntity</code> supplies created/updated timestamps and actors via
+        <code>AuditorAware</code>, plus a <code>deleted</code> flag enforced by Hibernate's
+        <code>@SQLRestriction</code> — so deletes are reversible everywhere.</p>
+      </div>
+      <div class="card">
+        <h3>Work that runs itself</h3>
+        <p>Three cron jobs: daily task-deadline reminders, daily project-deadline notices, and a
+        Monday QA sampling pass that pulls approved work back for double review.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ WORKFLOW ============================ -->
+<section id="workflow">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-tag">The core loop</div>
+      <h2>An explicit state machine, not a status column people update by hand</h2>
+      <p>
+        Every transition is a guarded service call. An approved document physically cannot be
+        annotated again; an unapproved one cannot be published. The invalid moves throw
+        <code>WorkflowException</code> rather than silently succeeding.
+      </p>
+    </div>
+
+    <div class="flow">
+      <div class="flow-step">
+        <div class="s-n">01</div><div class="s-t">PENDING</div>
+        <div class="s-d">Uploaded, deduped, unassigned</div>
+      </div>
+      <div class="flow-step">
+        <div class="s-n">02</div><div class="s-t">IN_ANNOTATION</div>
+        <div class="s-d">Assigned to an annotator</div>
+      </div>
+      <div class="flow-step">
+        <div class="s-n">03</div><div class="s-t">IN_REVIEW</div>
+        <div class="s-d">Drafts submitted, peer review open</div>
+      </div>
+      <div class="flow-step">
+        <div class="s-n">04</div><div class="s-t">IN_QA</div>
+        <div class="s-d">Second-level quality check</div>
+      </div>
+      <div class="flow-step" data-tone="good">
+        <div class="s-n">05</div><div class="s-t">APPROVED</div>
+        <div class="s-d">Scorecard passed threshold</div>
+      </div>
+      <div class="flow-step" data-tone="good">
+        <div class="s-n">06</div><div class="s-t">PUBLISHED</div>
+        <div class="s-d">Eligible for dataset export</div>
+      </div>
+    </div>
+
+    <div class="branch">
+      <div class="card">
+        <h4><span class="badge-dot" style="background:var(--good)"></span> ACCEPTED</h4>
+        <p style="margin-top:8px">Peer acceptance advances to <code>IN_QA</code>; QA acceptance advances to
+        <code>APPROVED</code>. All annotations on the document flip to <code>ACCEPTED</code> in the same transaction.</p>
+      </div>
+      <div class="card">
+        <h4><span class="badge-dot" style="background:var(--warning)"></span> REWORK</h4>
+        <p style="margin-top:8px">Document returns to <code>REWORK</code> and a fresh <code>ANNOTATION</code> task is
+        auto-created for the original annotator at <code>HIGH</code> priority with a two-day due date, plus an email.</p>
+      </div>
+      <div class="card">
+        <h4><span class="badge-dot" style="background:var(--critical)"></span> REJECTED</h4>
+        <p style="margin-top:8px">Terminal. Annotations are marked <code>REJECTED</code>, the queue item closes, and the
+        decision plus reviewer feedback is written to the audit log.</p>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h3>How a quality score is computed</h3>
+      <p style="margin-top:6px">
+        A QA reviewer grades five dimensions from 0–100. The overall score is their mean, and the
+        pass/fail line is the <em>project's own</em> <code>qualityThreshold</code> — a medical
+        annotation project can demand 95 while a sentiment pilot accepts 85, without a code change.
+      </p>
+      <div class="code" style="margin-top:14px"><span class="c-cm">// ReviewServiceImpl#persistScore</span>
+overall = (accuracy + precision + consistency + completeness + guidelineCompliance) / <span class="c-num">5</span>
+passed  = overall &gt;= project.qualityThreshold   <span class="c-cm">// default 90.0</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ PRODUCT ============================ -->
+<section id="product">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-tag">Product surfaces</div>
+      <h2>What the API is shaped to render</h2>
+      <p>
+        The backend returns exactly the aggregates these three screens need — one call per surface,
+        no client-side stitching. Below is how each dashboard response maps onto a real interface.
+      </p>
+    </div>
+
+    <!-- ---- Admin dashboard mock ---- -->
+    <div class="mock">
+      <div class="mock-bar">
+        <div class="dots"><i></i><i></i><i></i></div>
+        <div class="url">GET /api/dashboard/admin</div>
+        <span class="pill p-info">SUPER_ADMIN</span>
+      </div>
+      <div class="mock-body">
+        <aside class="side">
+          <div class="side-brand"><span class="brand-mark" style="width:22px;height:22px;font-size:11px">R</span><span>ReviewOps</span></div>
+          <div class="side-item on"><i></i> Dashboard</div>
+          <div class="side-item"><i></i> Projects</div>
+          <div class="side-item"><i></i> Documents</div>
+          <div class="side-item"><i></i> Review queue</div>
+          <div class="side-label">Quality</div>
+          <div class="side-item"><i></i> QA scorecards</div>
+          <div class="side-item"><i></i> Reports</div>
+          <div class="side-item"><i></i> Analytics</div>
+          <div class="side-label">Admin</div>
+          <div class="side-item"><i></i> Users &amp; roles</div>
+          <div class="side-item"><i></i> Audit trail</div>
+        </aside>
+
+        <div class="main">
+          <div class="main-head">
+            <div>
+              <h4>Organisation overview</h4>
+              <p>All projects · last 30 days</p>
+            </div>
+            <span class="pill p-mute">Auto-refreshed hourly</span>
+          </div>
+
+          <div class="kpis">
+            <div class="kpi"><div class="k-l">Total projects</div><div class="k-v">12</div><div class="k-d"><span class="up">▲ 2</span> <span style="color:var(--text-muted)">this month</span></div></div>
+            <div class="kpi"><div class="k-l">Active users</div><div class="k-v">48</div><div class="k-d"><span class="up">▲ 6</span> <span style="color:var(--text-muted)">onboarded</span></div></div>
+            <div class="kpi"><div class="k-l">Pending reviews</div><div class="k-v">150</div><div class="k-d"><span class="down">▲ 18</span> <span style="color:var(--text-muted)">backlog</span></div></div>
+            <div class="kpi"><div class="k-l">Approval rate</div><div class="k-v">94.2%</div><div class="k-d"><span class="up">▲ 1.4</span> <span style="color:var(--text-muted)">pts</span></div></div>
+            <div class="kpi"><div class="k-l">Avg accuracy</div><div class="k-v">93.6%</div><div class="k-d"><span class="up">▲ 0.8</span> <span style="color:var(--text-muted)">pts</span></div></div>
+          </div>
+
+          <div class="charts">
+            <div class="chart-card">
+              <div class="chart-head">
+                <div>
+                  <h5>Documents by workflow status</h5>
+                  <div class="sub">1,300 documents across 12 projects</div>
+                </div>
+                <button class="tbtn" data-toggle="tbl-status">Table</button>
+              </div>
+              <div id="chart-status"></div>
+              <table class="tbl hidden" id="tbl-status">
+                <thead><tr><th>Status</th><th>Documents</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+
+            <div class="chart-card">
+              <div class="chart-head">
+                <div>
+                  <h5>Review throughput</h5>
+                  <div class="sub">Decisions recorded per day, last 14 days</div>
+                </div>
+                <button class="tbtn" data-toggle="tbl-throughput">Table</button>
+              </div>
+              <div id="chart-throughput"></div>
+              <table class="tbl hidden" id="tbl-throughput">
+                <thead><tr><th>Day</th><th>Decisions</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="cap">Admin dashboard — every number above comes from a single <code>AdminDashboardResponse</code> payload.</div>
+
+    <!-- ---- Annotation workspace mock ---- -->
+    <div class="mock" style="margin-top:38px">
+      <div class="mock-bar">
+        <div class="dots"><i></i><i></i><i></i></div>
+        <div class="url">POST /api/annotations · GET /api/labels/project/1</div>
+        <span class="pill p-warn">ANNOTATOR</span>
+      </div>
+      <div class="mock-body" style="grid-template-columns:1fr">
+        <div class="main">
+          <div class="main-head">
+            <div>
+              <h4>discharge-summary-0417.pdf</h4>
+              <p>Medical Records NER Pilot · task #2841 · due in 6 hours</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <span class="pill p-mute">Draft · autosaved 12s ago</span>
+              <span class="pill p-info">IN_ANNOTATION</span>
+            </div>
+          </div>
+
+          <div class="ann-grid">
+            <div class="doc">
+              <div class="pg">PAGE 1 OF 3 — plain-text projection</div>
+              Patient <mark data-l="PERSON" style="--hl:#f8dcdc">John A. Miller</mark>, DOB
+              <mark data-l="DATE" style="--hl:#fbeecb">14 March 1968</mark>, was admitted on
+              <mark data-l="DATE" style="--hl:#fbeecb">02 August 2026</mark> presenting with acute
+              respiratory distress. History includes
+              <mark data-l="DIAGNOSIS" style="--hl:#d9e8fb">chronic asthma</mark> and
+              <mark data-l="DIAGNOSIS" style="--hl:#d9e8fb">seasonal rhinitis</mark>. Prescribed
+              <mark data-l="MEDICATION" style="--hl:#d3f0e4">Amoxicillin 500mg</mark> three times daily
+              and <mark data-l="MEDICATION" style="--hl:#d3f0e4">Salbutamol inhaler</mark> as required.
+              Reviewing physician <mark data-l="PERSON" style="--hl:#f8dcdc">Dr. Anita Rao</mark> noted
+              stable oxygen saturation at discharge and scheduled a follow-up for
+              <mark data-l="DATE" style="--hl:#fbeecb">16 August 2026</mark>. No adverse reaction to
+              <mark data-l="MEDICATION" style="--hl:#d3f0e4">Amoxicillin</mark> was observed during the
+              inpatient period; follow-up spirometry advised at the respiratory clinic.
+            </div>
+
+            <div class="lbl-panel">
+              <h6>Label set</h6>
+              <div class="lbl"><span class="sw" style="background:var(--critical)"></span> Patient name <span class="kbd">1</span></div>
+              <div class="lbl"><span class="sw" style="background:var(--series-1)"></span> Diagnosis <span class="kbd">2</span></div>
+              <div class="lbl"><span class="sw" style="background:var(--series-3)"></span> Medication <span class="kbd">3</span></div>
+              <div class="lbl"><span class="sw" style="background:var(--series-4)"></span> Date <span class="kbd">4</span></div>
+
+              <div class="conf">
+                <h6 style="margin-bottom:4px">Confidence</h6>
+                <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-secondary)">
+                  <span>Selected span</span><b style="font-variant-numeric:tabular-nums">0.94</b>
+                </div>
+                <div class="conf-bar"><div class="conf-fill" style="width:94%"></div></div>
+              </div>
+
+              <div style="margin-top:16px;display:grid;gap:7px">
+                <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-secondary)"><span>Spans on page</span><b>7</b></div>
+                <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-secondary)"><span>Drafts total</span><b>19</b></div>
+                <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-secondary)"><span>Revision</span><b>v3</b></div>
+              </div>
+
+              <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:16px;font-size:13px;padding:9px 12px">Submit for review</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="cap">Annotation workspace — the API validates span geometry per type before a draft is ever accepted.</div>
+
+    <!-- ---- Review queue mock ---- -->
+    <div class="mock" style="margin-top:38px">
+      <div class="mock-bar">
+        <div class="dots"><i></i><i></i><i></i></div>
+        <div class="url">GET /api/queue?stage=PEER_REVIEW&amp;status=ASSIGNED&amp;priority=HIGH</div>
+        <span class="pill p-bad">QUALITY_REVIEWER</span>
+      </div>
+      <div style="padding:0">
+        <div class="main" style="padding:20px 20px 0">
+          <div class="main-head">
+            <div>
+              <h4>My review queue</h4>
+              <p>9 open tasks · 2 breaching SLA</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <span class="pill p-mute">Stage: Peer review</span>
+              <span class="pill p-mute">Sort: priority ▼</span>
+            </div>
+          </div>
+        </div>
+        <div style="overflow-x:auto">
+        <table class="qtable">
+          <thead>
+            <tr><th>Document</th><th>Project</th><th>Annotator</th><th>Spans</th><th>Priority</th><th>Status</th><th>Due</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>claim-scan-1182.pdf</td><td>Insurance Claims OCR</td><td>Ravi Kumar</td><td>34</td>
+              <td><span class="pill p-bad">Urgent</span></td><td><span class="pill p-bad">Overdue 4h</span></td><td>Today 09:00</td>
+            </tr>
+            <tr>
+              <td>discharge-0417.pdf</td><td>Medical Records NER</td><td>Sneha Iyer</td><td>19</td>
+              <td><span class="pill p-bad">Urgent</span></td><td><span class="pill p-warn">Due soon</span></td><td>Today 18:00</td>
+            </tr>
+            <tr>
+              <td>contract-annexe-7.docx</td><td>Legal Clause Tagging</td><td>Arjun Nair</td><td>52</td>
+              <td><span class="pill p-warn">High</span></td><td><span class="pill p-info">In progress</span></td><td>Tomorrow</td>
+            </tr>
+            <tr>
+              <td>invoice-batch-09.csv</td><td>Insurance Claims OCR</td><td>Ravi Kumar</td><td>11</td>
+              <td><span class="pill p-warn">High</span></td><td><span class="pill p-mute">Assigned</span></td><td>04 Aug</td>
+            </tr>
+            <tr>
+              <td>radiology-note-88.txt</td><td>Medical Records NER</td><td>Divya Rao</td><td>27</td>
+              <td><span class="pill p-mute">Medium</span></td><td><span class="pill p-good">Sampled · QA</span></td><td>05 Aug</td>
+            </tr>
+            <tr>
+              <td>policy-doc-231.pdf</td><td>Legal Clause Tagging</td><td>Sneha Iyer</td><td>43</td>
+              <td><span class="pill p-mute">Medium</span></td><td><span class="pill p-mute">Assigned</span></td><td>06 Aug</td>
+            </tr>
+          </tbody>
+        </table>
+        </div>
+      </div>
+    </div>
+    <div class="cap">Review queue — priority, SLA state and the sampled flag all come straight off <code>QueueItemResponse</code>.</div>
+  </div>
+</section>
+
+<!-- ============================ DATA MODEL ============================ -->
+<section id="data">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-tag">Data model</div>
+      <h2>Seventeen tables in four clusters</h2>
+      <p>
+        Identity, project structure, the annotation core, and the platform trail. Every table
+        inherits auditing columns and a soft-delete flag from a shared mapped superclass.
+      </p>
+    </div>
+
+    <div class="diagram">
+      <svg viewBox="0 0 900 430" role="img" aria-label="Entity relationship overview grouped into identity, project structure, annotation core and platform clusters.">
+        <defs>
+          <marker id="ar2" markerWidth="8" markerHeight="8" refX="6.5" refY="4" orient="auto">
+            <path d="M0,0 L7,4 L0,8 z" fill="#cfcec8"/>
+          </marker>
+          <style>
+            .grp{fill:#fbfbfa;stroke:#e3e2dd;stroke-dasharray:4 4}
+            .ent{fill:#ffffff;stroke:#cfcec8}
+            .en{font:600 11.5px sans-serif;fill:#0b0b0b}
+            .gt{font:650 10px sans-serif;fill:#83817a;letter-spacing:.09em}
+            .rel{stroke:#cfcec8;stroke-width:1.3;fill:none;marker-end:url(#ar2)}
+            .rl{font:9.5px ui-monospace,monospace;fill:#a3a19a}
+          </style>
+        </defs>
+
+        <!-- identity cluster -->
+        <rect class="grp" x="14" y="26" width="200" height="176" rx="10"/>
+        <text class="gt" x="26" y="20">IDENTITY</text>
+        <rect class="ent" x="34" y="44" width="160" height="34" rx="7"/><text class="en" x="48" y="66">users</text>
+        <rect class="ent" x="34" y="96" width="160" height="34" rx="7"/><text class="en" x="48" y="118">roles</text>
+        <rect class="ent" x="34" y="148" width="160" height="34" rx="7"/><text class="en" x="48" y="170">permissions</text>
+        <path class="rel" d="M114 78 L114 92"/>
+        <path class="rel" d="M114 130 L114 144"/>
+
+        <!-- project cluster -->
+        <rect class="grp" x="240" y="26" width="200" height="176" rx="10"/>
+        <text class="gt" x="252" y="20">PROJECT STRUCTURE</text>
+        <rect class="ent" x="260" y="44" width="160" height="34" rx="7"/><text class="en" x="274" y="66">projects</text>
+        <rect class="ent" x="260" y="96" width="160" height="34" rx="7"/><text class="en" x="274" y="118">batches</text>
+        <rect class="ent" x="260" y="148" width="160" height="34" rx="7"/><text class="en" x="274" y="170">annotation_labels</text>
+        <path class="rel" d="M340 78 L340 92"/>
+        <path class="rel" d="M300 78 C 240 84, 240 138, 256 160"/>
+
+        <!-- annotation core -->
+        <rect class="grp" x="466" y="26" width="420" height="230" rx="10"/>
+        <text class="gt" x="478" y="20">ANNOTATION CORE</text>
+        <rect class="ent" x="486" y="44" width="170" height="34" rx="7"/><text class="en" x="500" y="66">documents</text>
+        <rect class="ent" x="690" y="44" width="176" height="34" rx="7"/><text class="en" x="704" y="66">document_versions</text>
+        <rect class="ent" x="486" y="100" width="170" height="34" rx="7"/><text class="en" x="500" y="122">annotations</text>
+        <rect class="ent" x="690" y="100" width="176" height="34" rx="7"/><text class="en" x="704" y="122">review_queue</text>
+        <rect class="ent" x="486" y="156" width="170" height="34" rx="7"/><text class="en" x="500" y="178">reviews</text>
+        <rect class="ent" x="690" y="156" width="176" height="34" rx="7"/><text class="en" x="704" y="178">quality_scores</text>
+        <rect class="ent" x="486" y="208" width="170" height="34" rx="7"/><text class="en" x="500" y="230">comments</text>
+
+        <path class="rel" d="M660 61 L686 61"/><text class="rl" x="662" y="56">1:N</text>
+        <path class="rel" d="M571 78 L571 96"/><text class="rl" x="577" y="92">1:N</text>
+        <path class="rel" d="M656 61 C 700 70, 782 78, 782 96"/>
+        <path class="rel" d="M571 134 L571 152"/>
+        <path class="rel" d="M660 173 L686 173"/><text class="rl" x="663" y="190">1:1</text>
+        <path class="rel" d="M571 190 L571 206"/>
+        <path class="rel" d="M782 134 C 782 146, 700 150, 660 166"/>
+
+        <!-- cross-cluster -->
+        <path class="rel" d="M420 61 L482 61"/><text class="rl" x="432" y="54">project</text>
+        <path class="rel" d="M420 113 C 450 113, 460 90, 482 76"/>
+        <path class="rel" d="M420 165 C 452 165, 460 136, 482 120"/>
+        <path class="rel" d="M194 61 C 216 61, 226 61, 256 61"/><text class="rl" x="200" y="54">manager</text>
+
+        <!-- platform -->
+        <rect class="grp" x="14" y="272" width="426" height="140" rx="10"/>
+        <text class="gt" x="26" y="266">PLATFORM TRAIL</text>
+        <rect class="ent" x="34" y="292" width="180" height="34" rx="7"/><text class="en" x="48" y="314">audit_logs</text>
+        <rect class="ent" x="240" y="292" width="180" height="34" rx="7"/><text class="en" x="254" y="314">activity_logs</text>
+        <rect class="ent" x="34" y="348" width="180" height="34" rx="7"/><text class="en" x="48" y="370">notifications</text>
+        <rect class="ent" x="240" y="348" width="180" height="34" rx="7"/><text class="en" x="254" y="370">reports</text>
+
+        <rect class="grp" x="466" y="272" width="420" height="140" rx="10"/>
+        <text class="gt" x="478" y="266">SHARED BY EVERY TABLE — BaseEntity</text>
+        <text class="en" x="490" y="302">created_at · created_by · updated_at · updated_by</text>
+        <text class="en" x="490" y="330">deleted (soft delete, enforced by @SQLRestriction)</text>
+        <text class="en" x="490" y="358">id BIGINT AUTO_INCREMENT</text>
+        <text class="en" x="490" y="386" style="fill:#83817a">Auditor resolved from the JWT security context</text>
+      </svg>
+      <div class="cap">Join tables (<code>user_roles</code>, <code>role_permissions</code>, <code>project_members</code>) omitted for legibility.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ ACCESS CONTROL ============================ -->
+<section id="access">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-tag">Access control</div>
+      <h2>Five roles, enforced in two places</h2>
+      <p>
+        Coarse URL rules in the filter chain catch whole namespaces; <code>@PreAuthorize</code> on
+        individual methods handles the exceptions. Fine-grained permissions are seeded per role and
+        loaded as authorities, so tightening a single endpoint needs no schema change.
+      </p>
+    </div>
+
+    <div class="matrix-wrap">
+      <table class="matrix">
+        <thead>
+          <tr>
+            <th>Capability</th>
+            <th>Super&nbsp;Admin</th>
+            <th>Project&nbsp;Manager</th>
+            <th>Annotator</th>
+            <th>Quality&nbsp;Reviewer</th>
+            <th>Client</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><th>Manage users &amp; roles</th><td class="yes">✓</td><td class="no">—</td><td class="no">—</td><td class="no">—</td><td class="no">—</td></tr>
+          <tr><th>Create / edit projects</th><td class="yes">✓</td><td class="yes">✓</td><td class="no">—</td><td class="no">—</td><td class="no">—</td></tr>
+          <tr><th>Upload &amp; delete documents</th><td class="yes">✓</td><td class="yes">✓</td><td class="no">—</td><td class="no">—</td><td class="no">—</td></tr>
+          <tr><th>Configure label sets</th><td class="yes">✓</td><td class="yes">✓</td><td class="no">—</td><td class="no">—</td><td class="no">—</td></tr>
+          <tr><th>Assign &amp; reassign tasks</th><td class="yes">✓</td><td class="yes">✓</td><td class="no">—</td><td class="no">—</td><td class="no">—</td></tr>
+          <tr><th>Create annotations</th><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td><td class="yes">✓</td><td class="no">—</td></tr>
+          <tr><th>Submit review decisions</th><td class="yes">✓</td><td class="yes">✓</td><td class="no">—</td><td class="yes">✓</td><td class="no">—</td></tr>
+          <tr><th>Publish approved documents</th><td class="yes">✓</td><td class="yes">✓</td><td class="no">—</td><td class="no">—</td><td class="no">—</td></tr>
+          <tr><th>View reports &amp; analytics</th><td class="yes">✓</td><td class="yes">✓</td><td class="no">—</td><td class="part">◐</td><td class="yes">✓</td></tr>
+          <tr><th>Export datasets</th><td class="yes">✓</td><td class="yes">✓</td><td class="no">—</td><td class="no">—</td><td class="yes">✓</td></tr>
+          <tr><th>Read the audit trail</th><td class="yes">✓</td><td class="no">—</td><td class="no">—</td><td class="no">—</td><td class="no">—</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="cap" style="text-align:left">✓ full access &nbsp;·&nbsp; ◐ quality reports only &nbsp;·&nbsp; — denied with a JSON 403</div>
+  </div>
+</section>
+
+<!-- ============================ ENGINEERING ============================ -->
+<section id="engineering">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-tag">Engineering decisions</div>
+      <h2>The choices worth defending in a review</h2>
+    </div>
+
+    <div class="grid g3">
+      <div class="card">
+        <span class="idx">DECISION 01</span>
+        <h3>Soft delete everywhere</h3>
+        <p>A <code>deleted</code> flag on <code>BaseEntity</code> plus Hibernate
+        <code>@SQLRestriction("deleted = false")</code>. Deleting a user never orphans the
+        annotations they produced, and the audit trail stays readable.</p>
+      </div>
+      <div class="card">
+        <span class="idx">DECISION 02</span>
+        <h3>Explicit left joins in every search</h3>
+        <p>Implicit JPQL paths like <code>d.batch.id</code> generate an inner join and silently drop
+        rows where the relation is null. Every filter query joins explicitly so an unbatched
+        document still appears in an unfiltered search.</p>
+      </div>
+      <div class="card">
+        <span class="idx">DECISION 03</span>
+        <h3>Content-hash deduplication</h3>
+        <p>Duplicates are detected by SHA-256 of the payload, scoped per project — not by filename.
+        The same scan uploaded as <code>final_v2.pdf</code> is caught; the same filename in a
+        different project is not a false positive.</p>
+      </div>
+      <div class="card">
+        <span class="idx">DECISION 04</span>
+        <h3>Per-type annotation validation</h3>
+        <p>NER demands ordered offsets, bounding boxes demand all four coordinates, OCR correction
+        demands corrected text. Bad geometry is rejected at the service boundary, never persisted
+        and cleaned up later.</p>
+      </div>
+      <div class="card">
+        <span class="idx">DECISION 05</span>
+        <h3>Thresholds live on the project</h3>
+        <p>Quality threshold and QA sampling percentage are project columns, not constants. A
+        medical pilot at 95% and a sentiment pilot at 85% coexist in one deployment.</p>
+      </div>
+      <div class="card">
+        <span class="idx">DECISION 06</span>
+        <h3>Async notifications</h3>
+        <p>Email runs on a dedicated executor with the in-app record written synchronously, so SMTP
+        latency never blocks a reviewer's accept/reject call — and a dead mail server can't fail a
+        review.</p>
+      </div>
+    </div>
+
+    <div class="grid g3" style="margin-top:16px">
+      <div class="card">
+        <h3>Testing</h3>
+        <p style="margin-bottom:10px">Unit tests around the parts where a bug is expensive, plus a
+        context test that proves every JPQL query parses before deploy.</p>
+        <ul class="lst" style="margin-top:4px">
+          <li>Workflow transitions &amp; scorecard maths</li>
+          <li>Per-type annotation geometry rules</li>
+          <li>JWT issue / parse / tamper rejection</li>
+          <li>401 and 400 contract via MockMvc</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Observability</h3>
+        <p style="margin-bottom:10px">Two log streams so compliance reads one file and engineers read
+        the other.</p>
+        <ul class="lst" style="margin-top:4px">
+          <li><code>doc-review.log</code> — 10MB rolling, 30 days</li>
+          <li><code>audit.log</code> — daily rolling, 90 days</li>
+          <li>Actuator health / info / metrics</li>
+          <li>Docker healthcheck on <code>/actuator/health</code></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Deployment</h3>
+        <p style="margin-bottom:10px">One command from clone to running API, with nothing secret
+        compiled into the jar.</p>
+        <ul class="lst" style="margin-top:4px">
+          <li>Multi-stage Docker build, non-root runtime user</li>
+          <li>Compose bundle with MySQL + healthcheck gating</li>
+          <li>Every setting environment-overridable</li>
+          <li><code>prod</code> profile flips to <code>ddl-auto=validate</code></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ API ============================ -->
+<section id="api">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-tag">API design</div>
+      <h2>One envelope, one page shape, one error contract</h2>
+      <p>
+        Every success response is wrapped in <code>ApiResponse&lt;T&gt;</code>, every list is a flat
+        <code>PageResponse</code>, and every failure is a single <code>ApiError</code> shape produced
+        by one <code>@RestControllerAdvice</code>. Clients write the plumbing once.
+      </p>
+    </div>
+
+    <div class="split">
+      <div>
+        <div class="code-head">POST /api/reviews — QA acceptance with a scorecard</div>
+        <div class="code">{
+  <span class="c-key">"documentId"</span>: <span class="c-num">1</span>,
+  <span class="c-key">"decision"</span>: <span class="c-str">"ACCEPTED"</span>,
+  <span class="c-key">"reviewLevel"</span>: <span class="c-str">"QA_REVIEW"</span>,
+  <span class="c-key">"feedback"</span>: <span class="c-str">"Meets annotation guide"</span>,
+  <span class="c-key">"timeSpentSeconds"</span>: <span class="c-num">260</span>,
+  <span class="c-key">"qualityScore"</span>: {
+    <span class="c-key">"accuracy"</span>: <span class="c-num">95</span>,
+    <span class="c-key">"precisionScore"</span>: <span class="c-num">92</span>,
+    <span class="c-key">"consistency"</span>: <span class="c-num">94</span>,
+    <span class="c-key">"completeness"</span>: <span class="c-num">90</span>,
+    <span class="c-key">"guidelineCompliance"</span>: <span class="c-num">96</span>
+  }
+}</div>
+      </div>
+      <div>
+        <div class="code-head">201 Created — document advanced in the same transaction</div>
+        <div class="code">{
+  <span class="c-key">"success"</span>: <span class="c-num">true</span>,
+  <span class="c-key">"message"</span>: <span class="c-str">"Review recorded"</span>,
+  <span class="c-key">"data"</span>: {
+    <span class="c-key">"id"</span>: <span class="c-num">50</span>,
+    <span class="c-key">"decision"</span>: <span class="c-str">"ACCEPTED"</span>,
+    <span class="c-key">"reviewLevel"</span>: <span class="c-str">"QA_REVIEW"</span>,
+    <span class="c-key">"documentStatusAfterReview"</span>: <span class="c-str">"APPROVED"</span>,
+    <span class="c-key">"qualityScore"</span>: {
+      <span class="c-key">"overallScore"</span>: <span class="c-num">93.4</span>,
+      <span class="c-key">"passed"</span>: <span class="c-num">true</span>
+    }
+  },
+  <span class="c-key">"timestamp"</span>: <span class="c-str">"2026-08-02T10:15:30"</span>
+}</div>
+      </div>
+    </div>
+
+    <div class="split" style="margin-top:16px">
+      <div>
+        <div class="code-head">Error contract — every failure, one shape</div>
+        <div class="code">{
+  <span class="c-key">"timestamp"</span>: <span class="c-str">"2026-08-02T10:15:30"</span>,
+  <span class="c-key">"status"</span>: <span class="c-num">400</span>,
+  <span class="c-key">"error"</span>: <span class="c-str">"Bad Request"</span>,
+  <span class="c-key">"message"</span>: <span class="c-str">"Validation failed"</span>,
+  <span class="c-key">"path"</span>: <span class="c-str">"/api/annotations"</span>,
+  <span class="c-key">"fieldErrors"</span>: {
+    <span class="c-key">"documentId"</span>: <span class="c-str">"documentId is required"</span>
+  }
+}</div>
+      </div>
+      <div>
+        <div class="code-head">Endpoint families — 79 operations</div>
+        <div class="code"><span class="c-cm"># auth</span>
+<span class="c-mth">POST</span>   /api/auth/login · refresh-token · logout
+<span class="c-cm"># work</span>
+<span class="c-mth">POST</span>   /api/documents/upload
+<span class="c-mth">POST</span>   /api/annotations · /bulk
+<span class="c-mth">POST</span>   /api/annotations/document/{id}/submit
+<span class="c-mth">POST</span>   /api/queue/assign
+<span class="c-mth">POST</span>   /api/reviews
+<span class="c-mth">POST</span>   /api/reviews/document/{id}/publish
+<span class="c-cm"># versions</span>
+<span class="c-mth">POST</span>   /api/documents/{id}/versions
+<span class="c-mth">POST</span>   /api/documents/{id}/versions/{n}/restore
+<span class="c-cm"># insight</span>
+<span class="c-mth">GET</span>    /api/dashboard/admin · reviewer · annotator
+<span class="c-mth">GET</span>    /api/analytics/kpis?days=30
+<span class="c-mth">POST</span>   /api/reports/export   <span class="c-cm">// CSV | EXCEL | JSON</span>
+<span class="c-mth">GET</span>    /api/audit-logs/{entity}/{id}</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ FOOTER ============================ -->
+<footer>
+  <div class="wrap foot">
+    <div>
+      <div class="brand" style="margin-bottom:12px"><span class="brand-mark">R</span> ReviewOps</div>
+      <p class="foot-note">
+        AI Document Review &amp; Annotation Management System — a backend case study covering
+        workflow modelling, role-based access, quality measurement and dataset export.
+        Interactive API documentation ships with the service at <code>/swagger-ui.html</code>.
+      </p>
+    </div>
+    <div class="stack-list">
+      <span>Language</span><b>Java 21</b>
+      <span>Framework</span><b>Spring Boot 3.3.5</b>
+      <span>Security</span><b>JWT · BCrypt(12)</b>
+      <span>Persistence</span><b>JPA / Hibernate 6 · MySQL 8</b>
+      <span>Docs</span><b>springdoc-openapi</b>
+      <span>Export</span><b>Apache POI · OpenCSV</b>
+      <span>Testing</span><b>JUnit 5 · Mockito · MockMvc</b>
+      <span>Delivery</span><b>Docker · Compose</b>
+    </div>
+  </div>
+</footer>
+
+<div class="tip" id="tip"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var SERIES = "#2a78d6";
+  var GRID   = "#e3e2dd";
+  var INK2   = "#52514e";
+  var INK3   = "#83817a";
+
+  var tip = document.getElementById("tip");
+  function showTip(e, html){
+    tip.innerHTML = html;
+    tip.classList.add("on");
+    var x = e.clientX + 12, y = e.clientY - 34;
+    if (x + tip.offsetWidth > window.innerWidth - 12) x = e.clientX - tip.offsetWidth - 12;
+    tip.style.left = x + "px";
+    tip.style.top  = Math.max(8, y) + "px";
+  }
+  function hideTip(){ tip.classList.remove("on"); }
+
+  var SVGNS = "http://www.w3.org/2000/svg";
+  function el(name, attrs){
+    var n = document.createElementNS(SVGNS, name);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    return n;
+  }
+
+  /* ---------------- horizontal bar: documents by status ---------------- */
+  var statusData = [
+    {label:"Approved",       value:402},
+    {label:"Published",      value:357},
+    {label:"In annotation",  value:214},
+    {label:"Pending",        value:128},
+    {label:"In review",      value:96},
+    {label:"In QA",          value:54},
+    {label:"Rework",         value:31},
+    {label:"Rejected",       value:18}
+  ];
+
+  function renderBars(){
+    var host = document.getElementById("chart-status");
+    var W = 400, rowH = 26, padL = 108, padR = 46, padT = 6;
+    var H = padT + statusData.length * rowH + 6;
+    var max = 0;
+    statusData.forEach(function(d){ if (d.value > max) max = d.value; });
+    var plotW = W - padL - padR;
+
+    var svg = el("svg", {viewBox:"0 0 " + W + " " + H, width:"100%", height:H,
+                         role:"img", "aria-label":"Documents by workflow status"});
+
+    [0, .5, 1].forEach(function(f){
+      var x = padL + plotW * f;
+      svg.appendChild(el("line", {x1:x, y1:padT, x2:x, y2:H-8, stroke:GRID, "stroke-width":1}));
+      var t = el("text", {x:x, y:H-1, "text-anchor":"middle", "font-size":"9.5",
+                          fill:INK3, "font-family":"ui-monospace,monospace"});
+      t.textContent = Math.round(max*f);
+      svg.appendChild(t);
+    });
+
+    statusData.forEach(function(d, i){
+      var y = padT + i*rowH;
+      var w = Math.max(3, (d.value/max) * plotW);
+
+      var lab = el("text", {x:padL-10, y:y+15, "text-anchor":"end", "font-size":"11", fill:INK2});
+      lab.textContent = d.label;
+      svg.appendChild(lab);
+
+      var bar = el("rect", {x:padL, y:y+4, width:w, height:14, rx:4, fill:SERIES});
+      bar.style.cursor = "pointer";
+      svg.appendChild(bar);
+
+      var val = el("text", {x:padL+w+7, y:y+15, "font-size":"10.5", fill:INK2,
+                            "font-family":"ui-monospace,monospace"});
+      val.textContent = d.value;
+      svg.appendChild(val);
+
+      var hit = el("rect", {x:padL, y:y, width:plotW+padR-6, height:rowH, fill:"transparent"});
+      hit.style.cursor = "pointer";
+      hit.addEventListener("mousemove", function(e){
+        showTip(e, d.label + " &nbsp;<b>" + d.value + "</b> docs");
+      });
+      hit.addEventListener("mouseleave", hideTip);
+      svg.appendChild(hit);
+    });
+
+    host.appendChild(svg);
+
+    var body = document.querySelector("#tbl-status tbody");
+    statusData.forEach(function(d){
+      var tr = document.createElement("tr");
+      tr.innerHTML = "<td>" + d.label + "</td><td>" + d.value + "</td>";
+      body.appendChild(tr);
+    });
+  }
+
+  /* ---------------- line: review throughput ---------------- */
+  var days = ["20 Jul","21 Jul","22 Jul","23 Jul","24 Jul","25 Jul","26 Jul",
+              "27 Jul","28 Jul","29 Jul","30 Jul","31 Jul","01 Aug","02 Aug"];
+  var throughput = [38, 44, 51, 47, 62, 21, 14, 58, 66, 71, 64, 78, 83, 74];
+
+  function renderLine(){
+    var host = document.getElementById("chart-throughput");
+    var W = 400, H = 244, padL = 30, padR = 12, padT = 14, padB = 28;
+    var plotW = W - padL - padR, plotH = H - padT - padB;
+    var max = 90, min = 0;
+
+    var svg = el("svg", {viewBox:"0 0 " + W + " " + H, width:"100%", height:H,
+                         role:"img", "aria-label":"Review decisions recorded per day, last 14 days"});
+
+    [0, 30, 60, 90].forEach(function(v){
+      var y = padT + plotH - (v-min)/(max-min)*plotH;
+      svg.appendChild(el("line", {x1:padL, y1:y, x2:W-padR, y2:y, stroke:GRID, "stroke-width":1}));
+      var t = el("text", {x:padL-7, y:y+3.5, "text-anchor":"end", "font-size":"9.5",
+                          fill:INK3, "font-family":"ui-monospace,monospace"});
+      t.textContent = v;
+      svg.appendChild(t);
+    });
+
+    function px(i){ return padL + (i/(throughput.length-1)) * plotW; }
+    function py(v){ return padT + plotH - (v-min)/(max-min)*plotH; }
+
+    var dLine = "", dArea = "";
+    throughput.forEach(function(v, i){
+      dLine += (i ? " L" : "M") + px(i).toFixed(1) + " " + py(v).toFixed(1);
+    });
+    dArea = dLine + " L" + px(throughput.length-1).toFixed(1) + " " + (padT+plotH) +
+            " L" + padL + " " + (padT+plotH) + " Z";
+
+    var grad = el("linearGradient", {id:"lg", x1:"0", y1:"0", x2:"0", y2:"1"});
+    var s1 = el("stop", {offset:"0%",  "stop-color":SERIES, "stop-opacity":".16"});
+    var s2 = el("stop", {offset:"100%","stop-color":SERIES, "stop-opacity":"0"});
+    grad.appendChild(s1); grad.appendChild(s2);
+    var defs = el("defs", {}); defs.appendChild(grad); svg.appendChild(defs);
+
+    svg.appendChild(el("path", {d:dArea, fill:"url(#lg)"}));
+    svg.appendChild(el("path", {d:dLine, fill:"none", stroke:SERIES, "stroke-width":2,
+                                "stroke-linejoin":"round", "stroke-linecap":"round"}));
+
+    [0, 6, 13].forEach(function(i){
+      var t = el("text", {x:px(i), y:H-8, "text-anchor": i===0?"start":(i===13?"end":"middle"),
+                          "font-size":"9.5", fill:INK3, "font-family":"ui-monospace,monospace"});
+      t.textContent = days[i];
+      svg.appendChild(t);
+    });
+
+    var last = throughput.length-1;
+    svg.appendChild(el("circle", {cx:px(last), cy:py(throughput[last]), r:4.5,
+                                  fill:SERIES, stroke:"#ffffff", "stroke-width":2}));
+
+    var cross = el("line", {x1:0, y1:padT, x2:0, y2:padT+plotH, stroke:GRID,
+                            "stroke-width":1, opacity:"0"});
+    svg.appendChild(cross);
+    var dot = el("circle", {r:5, fill:SERIES, stroke:"#ffffff", "stroke-width":2, opacity:"0"});
+    svg.appendChild(dot);
+
+    var overlay = el("rect", {x:padL, y:padT, width:plotW, height:plotH, fill:"transparent"});
+    overlay.style.cursor = "crosshair";
+    overlay.addEventListener("mousemove", function(e){
+      var box = svg.getBoundingClientRect();
+      var rel = (e.clientX - box.left) / box.width * W;
+      var i = Math.round((rel - padL) / plotW * (throughput.length-1));
+      i = Math.max(0, Math.min(throughput.length-1, i));
+      cross.setAttribute("x1", px(i)); cross.setAttribute("x2", px(i));
+      cross.setAttribute("opacity", "1");
+      dot.setAttribute("cx", px(i)); dot.setAttribute("cy", py(throughput[i]));
+      dot.setAttribute("opacity", "1");
+      showTip(e, days[i] + " &nbsp;<b>" + throughput[i] + "</b> decisions");
+    });
+    overlay.addEventListener("mouseleave", function(){
+      cross.setAttribute("opacity", "0");
+      dot.setAttribute("opacity", "0");
+      hideTip();
+    });
+    svg.appendChild(overlay);
+
+    host.appendChild(svg);
+
+    var body = document.querySelector("#tbl-throughput tbody");
+    days.forEach(function(d, i){
+      var tr = document.createElement("tr");
+      tr.innerHTML = "<td>" + d + "</td><td>" + throughput[i] + "</td>";
+      body.appendChild(tr);
+    });
+  }
+
+  /* ---------------- table toggles ---------------- */
+  document.querySelectorAll("[data-toggle]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var id = btn.getAttribute("data-toggle");
+      var table = document.getElementById(id);
+      var chart = btn.closest(".chart-card").querySelector("div[id^='chart-']");
+      var showTable = table.classList.contains("hidden");
+      table.classList.toggle("hidden", !showTable);
+      chart.classList.toggle("hidden", showTable);
+      btn.textContent = showTable ? "Chart" : "Table";
+    });
+  });
+
+  renderBars();
+  renderLine();
+})();
+</script>
+</body>
+</html>
